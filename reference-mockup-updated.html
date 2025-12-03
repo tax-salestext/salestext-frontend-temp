@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salestext Tax - Komplett System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #0066CC;
+            --primary-dark: #003D7A;
+            --primary-light: #E6F2FF;
+            --success: #00A86B;
+            --warning: #FFA500;
+            --error: #D32F2F;
+            --gray-900: #1A1A1A;
+            --gray-700: #4A4A4A;
+            --gray-500: #8C8C8C;
+            --gray-300: #D1D5DB;
+            --gray-100: #F3F4F6;
+            --white: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            color: var(--gray-900);
+            background: var(--gray-100);
+            line-height: 1.6;
+        }
+
+        .view { display: none; }
+        .view.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Layout */
+        .app { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 260px;
+            background: var(--white);
+            border-right: 1px solid var(--gray-300);
+            position: fixed;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .main { margin-left: 260px; flex: 1; }
+        .topbar {
+            background: var(--white);
+            border-bottom: 1px solid var(--gray-300);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+        .content { padding: 2rem; max-width: 1400px; }
+
+        /* Sidebar */
+        .logo {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--gray-300);
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            cursor: pointer;
+        }
+        .logo:hover { opacity: 0.8; }
+        .nav { flex: 1; overflow-y: auto; padding: 1rem 0; }
+        .nav-section { margin-bottom: 1.5rem; }
+        .nav-title {
+            padding: 0.5rem 1.5rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--gray-500);
+        }
+        .nav-item {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            color: var(--gray-700);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.2s;
+        }
+        .nav-item:hover { background: var(--gray-100); }
+        .nav-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-left: 3px solid var(--primary);
+        }
+        .user-footer {
+            padding: 1rem;
+            border-top: 1px solid var(--gray-300);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--gray-300);
+        }
+        .btn-secondary:hover { background: var(--gray-100); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--error); color: white; }
+
+        /* Cards */
+        .card {
+            background: white;
+            border: 1px solid var(--gray-300);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--gray-300);
+        }
+        .card-title { font-size: 1.1rem; font-weight: 600; }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            border: 1px solid var(--gray-300);
+            border-radius: 8px;
+            padding: 1.25rem;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--gray-500);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat-change {
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+        .stat-change.positive { color: var(--success); }
+
+        /* Table */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        .table thead {
+            background: var(--gray-100);
+            border-bottom: 2px solid var(--gray-300);
+        }
+        .table th {
+            padding: 0.875rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: var(--gray-700);
+            text-transform: uppercase;
+        }
+        .table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--gray-300);
+        }
+        .table tbody tr { cursor: pointer; transition: background 0.2s; }
+        .table tbody tr:hover { background: var(--gray-100); }
+
+        /* Badges */
+        .badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .badge-draft { background: #E5E7EB; color: #4A4A4A; }
+        .badge-active { background: #E3F2FD; color: #1565C0; }
+        .badge-analyzing { background: #F3E5F5; color: #6A1B9A; }
+        .badge-approved { background: #E8F5E9; color: #2E7D32; }
+        .badge-completed { background: #E0F2F1; color: #00695C; }
+        .badge-unread { background: var(--error); color: white; }
+
+        /* Forms */
+        .form-group { margin-bottom: 1.25rem; }
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+        textarea.form-input { min-height: 120px; resize: vertical; }
+        .form-help {
+            font-size: 0.8rem;
+            color: var(--gray-500);
+            margin-top: 0.25rem;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--gray-300);
+            margin-bottom: 1.5rem;
+        }
+        .tab {
+            padding: 0.75rem 1.25rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            color: var(--gray-500);
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .tab:hover { color: var(--gray-900); }
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Alert */
+        .alert {
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid;
+        }
+        .alert-warning {
+            background: #FFF4E6;
+            border-color: var(--warning);
+            color: #E65100;
+        }
+        .alert-info {
+            background: #E3F2FD;
+            border-color: var(--primary);
+            color: #0D47A1;
+        }
+        .alert-success {
+            background: #E8F5E9;
+            border-color: var(--success);
+            color: #1B5E20;
+        }
+
+        /* Timeline */
+        .timeline { position: relative; padding-left: 2rem; }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--gray-300);
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+            background: var(--gray-100);
+            padding: 1rem;
+            border-radius: 6px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -2.4rem;
+            top: 1rem;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 2px solid white;
+        }
+        .timeline-date {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+            margin-bottom: 0.5rem;
+        }
+        .timeline-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        /* Message Item */
+        .message-item {
+            padding: 1rem;
+            background: white;
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .message-item:hover {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .message-item.unread {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+        }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        .message-from {
+            font-weight: 600;
+            color: var(--gray-900);
+        }
+        .message-date {
+            font-size: 0.8rem;
+            color: var(--gray-500);
+        }
+        .message-subject {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        .message-preview {
+            font-size: 0.9rem;
+            color: var(--gray-700);
+        }
+
+        /* Login */
+        .login {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary-light) 0%, white 100%);
+        }
+        .login-box {
+            background: white;
+            padding: 3rem;
+            border-radius: 8px;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .login-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .bankid-btn {
+            width: 100%;
+            padding: 1rem;
+            background: #0061a8;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .bankid-btn:hover { background: #004f8a; }
+
+        /* Landing Page */
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+        .hero-title {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        .hero-subtitle {
+            font-size: 1.25rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+        .features {
+            padding: 4rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+        .feature-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            border: 1px solid var(--gray-300);
+        }
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        .feature-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Utilities */
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .text-muted { color: var(--gray-500); }
+        .text-success { color: var(--success); }
+        .text-primary { color: var(--primary); }
+        .font-bold { font-weight: 600; }
+        .text-sm { font-size: 0.875rem; }
+        .text-lg { font-size: 1.125rem; }
+        .text-center { text-align: center; }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+        .modal-close {
+            cursor: pointer;
+            font-size: 1.5rem;
+            background: none;
+            border: none;
+        }
+
+        /* Toggle Switch */
+        .toggle {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--gray-300);
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        .toggle input:checked + .toggle-slider {
+            background-color: var(--primary);
+        }
+        .toggle input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        /* FAQ */
+        .faq-item {
+            background: white;
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+        .faq-question {
+            padding: 1rem;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .faq-question:hover {
+            background: var(--gray-100);
+        }
+        .faq-answer {
+            padding: 0 1rem 1rem 1rem;
+            display: none;
+            color: var(--gray-700);
+        }
+        .faq-item.active .faq-answer {
+            display: block;
+        }
+        .faq-icon {
+            transition: transform 0.3s;
+        }
+        .faq-item.active .faq-icon {
+            transform: rotate(180deg);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .main { margin-left: 0; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .hero-title { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- LANDING PAGE / FORSIDE -->
+<div id="landing" class="view active">
+    <div class="hero">
+        <h1 class="hero-title">§ Salestext Tax</h1>
+        <p class="hero-subtitle">Digital løsning for trygg og strukturert håndtering av skattemessig behandling av tap knyttet til virksomhet</p>
+        <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: center;">
+            <button class="btn btn-primary" onclick="nav('login')" style="padding: 1rem 2rem; font-size: 1.1rem;">
+                Logg inn
+            </button>
+            <button class="btn btn-secondary" style="padding: 1rem 2rem; font-size: 1.1rem; background: white;">
+                Les mer
+            </button>
+        </div>
+    </div>
+
+    <div class="features">
+        <h2 style="text-align: center; font-size: 2rem; margin-bottom: 0.5rem;">Hvordan vi hjelper deg</h2>
+        <p style="text-align: center; color: var(--gray-500); margin-bottom: 3rem;">
+            Vi bistår eiere og långivere med å få oversikt over skattemessig behandling av endelige tap i tråd med gjeldende skatteregler
+        </p>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🤖</div>
+                <h3 class="feature-title">AI-drevet analyse</h3>
+                <p class="text-muted">
+                    Avansert AI vurderer dokumentene dine opp mot sentrale kriterier i skatteregelverket.
+                </p>
+                <button class="btn btn-secondary" onclick="nav('info-ai')" style="margin-top: 1rem; width: 100%;">
+                    Les mer →
+                </button>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">💰</div>
+                <h3 class="feature-title">skattemessig effekt på hele tapet</h3>
+                <p class="text-muted">
+                    Få fradrag for hele tapet - ikke bare 22% som ved vanlig aksjetap. Dette kan bety hundretusenvis i besparelse.
+                </p>
+                <button class="btn btn-secondary" onclick="nav('info-fradrag')" style="margin-top: 1rem; width: 100%;">
+                    Les mer →
+                </button>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3 class="feature-title">Rask prosess</h3>
+                <p class="text-muted">
+                    Analysen ferdigstilles normalt innen 48 timer. Vi legger til rette for kommunikasjon med Skatteetaten via Altinn.
+                </p>
+                <button class="btn btn-secondary" onclick="nav('info-prosess')" style="margin-top: 1rem; width: 100%;">
+                    Les mer →
+                </button>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <h3 class="feature-title">Trygt og sikkert</h3>
+                <p class="text-muted">
+                    BankID-autentisering, Maskinporten-integrasjon, og GDPR-compliant datahåndtering.
+                </p>
+                <button class="btn btn-secondary" onclick="nav('info-sikkerhet')" style="margin-top: 1rem; width: 100%;">
+                    Les mer →
+                </button>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3 class="feature-title">Full transparens</h3>
+                <p class="text-muted">
+                    Se nøyaktig hvordan AI vurderer saken din, med detaljert gjennomgang av hvert kriterium.
+                </p>
+                <button class="btn btn-secondary" onclick="nav('info-transparens')" style="margin-top: 1rem; width: 100%;">
+                    Les mer →
+                </button>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">💵</div>
+                <h3 class="feature-title">Suksesshonorar</h3>
+                <p class="text-muted">
+                    Honorar beregnes som 30 % av eventuell skattebesparelse basert på endelig skatteoppgjør. Dersom det ikke oppstår redusert skatt, faktureres det ikke honorar.
+                </p>
+                <button class="btn btn-secondary" onclick="nav('info-pris')" style="margin-top: 1rem; width: 100%;">
+                    Les mer →
+                </button>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 4rem;">
+            <h3 style="font-size: 1.5rem; margin-bottom: 1rem;">Klar til å starte?</h3>
+            <button class="btn btn-primary" onclick="nav('login')" style="padding: 1rem 2.5rem; font-size: 1.1rem;">
+                Kom i gang nå
+            </button>
+        </div>
+    </div>
+
+    <footer style="background: var(--gray-900); color: white; padding: 2rem; text-align: center;">
+        <p style="margin-bottom: 0.5rem;">© 2024 Salestext Tax</p>
+        <p style="font-size: 0.9rem; opacity: 0.7;">FLI Org.nr: [DITT ORG.NR]</p>
+    </footer>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="view">
+    <div class="login">
+        <div class="login-box">
+            <div class="login-title">§ Salestext Tax</div>
+            <p style="text-align: center; margin-bottom: 2rem; color: var(--gray-500);">
+                FLI Org.nr: [DITT ORG.NR]
+            </p>
+            <button class="bankid-btn" onclick="nav('user-dashboard')">
+                🛡️ Logg inn med BankID
+            </button>
+            <div style="text-align: center; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--gray-300);">
+                <button class="btn btn-secondary" onclick="nav('admin-dashboard')">
+                    Administrator-innlogging →
+                </button>
+            </div>
+            <div style="text-align: center; margin-top: 2rem;">
+                <button class="btn" style="background: none; color: var(--primary);" onclick="nav('landing')">
+                    ← Tilbake til forsiden
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER DASHBOARD -->
+<div id="user-dashboard" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar"></div>
+        <div class="main">
+            <div class="topbar">
+                <div>
+                    <div style="font-size: 1.25rem; font-weight: 600;">Oversikt</div>
+                    <div style="font-size: 0.85rem; color: var(--gray-500);">Velkommen, Ola Nordmann</div>
+                </div>
+                <button class="btn btn-primary" onclick="nav('user-new-case')">+ Ny sak</button>
+            </div>
+            <div class="content">
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-label">Totale saker</div>
+                        <div class="stat-value">3</div>
+                        <div class="stat-change positive">+1 denne måneden</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Under behandling</div>
+                        <div class="stat-value">2</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Godkjente</div>
+                        <div class="stat-value">1</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Estimert gevinst</div>
+                        <div class="stat-value">1.2M kr</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Siste aktivitet</h2>
+                        <button class="btn btn-secondary" onclick="nav('user-cases')">Se alle</button>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Selskap</th>
+                                <th>Status</th>
+                                <th>Estimert tap</th>
+                                <th>Oppdatert</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr onclick="nav('user-case-detail')">
+                                <td>
+                                    <div class="font-bold">Nordmann Eiendom AS</div>
+                                    <div class="text-muted text-sm">Org: 987654321</div>
+                                </td>
+                                <td><span class="badge badge-analyzing">Under analyse</span></td>
+                                <td class="font-bold">450.000 kr</td>
+                                <td>28.11.2024</td>
+                                <td><button class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">→</button></td>
+                            </tr>
+                            <tr onclick="nav('user-case-detail')">
+                                <td>
+                                    <div class="font-bold">Hansen Bygg AS</div>
+                                    <div class="text-muted text-sm">Org: 912345678</div>
+                                </td>
+                                <td><span class="badge badge-approved">Godkjent</span></td>
+                                <td class="font-bold">680.000 kr</td>
+                                <td>22.11.2024</td>
+                                <td><button class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">→</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-warning">
+                    <div class="font-bold mb-2">⚠️ Samtykke utløper snart</div>
+                    <div class="mb-2">Ditt Altinn-samtykke utløper om 14 dager.</div>
+                    <button class="btn btn-primary" onclick="nav('user-consent')">Fornye samtykke</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER CASES -->
+<div id="user-cases" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-cases"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Mine saker (3)</div>
+                <button class="btn btn-primary" onclick="nav('user-new-case')">+ Ny sak</button>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                        <select class="form-input" style="max-width: 200px;">
+                            <option>Alle statuser</option>
+                            <option>Under analyse</option>
+                            <option>Godkjent</option>
+                            <option>Avvist</option>
+                        </select>
+                        <input type="text" class="form-input" placeholder="Søk etter selskap..." style="flex: 1;">
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Selskap</th>
+                                <th>Status</th>
+                                <th>Tap</th>
+                                <th>Gevinst</th>
+                                <th>Opprettet</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr onclick="nav('user-case-detail')">
+                                <td class="font-bold">#001</td>
+                                <td>
+                                    <div class="font-bold">Nordmann Eiendom AS</div>
+                                    <div class="text-muted text-sm">987654321</div>
+                                </td>
+                                <td><span class="badge badge-analyzing">Under analyse</span></td>
+                                <td>450.000 kr</td>
+                                <td class="text-success font-bold">450.000 kr</td>
+                                <td>01.11.2024</td>
+                                <td><button class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">Åpne</button></td>
+                            </tr>
+                            <tr onclick="nav('user-case-detail')">
+                                <td class="font-bold">#002</td>
+                                <td>
+                                    <div class="font-bold">Hansen Bygg AS</div>
+                                    <div class="text-muted text-sm">912345678</div>
+                                </td>
+                                <td><span class="badge badge-approved">Godkjent</span></td>
+                                <td>680.000 kr</td>
+                                <td class="text-success font-bold">680.000 kr</td>
+                                <td>05.10.2024</td>
+                                <td><button class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">Åpne</button></td>
+                            </tr>
+                            <tr>
+                                <td class="font-bold">#003</td>
+                                <td>
+                                    <div class="font-bold">Berg Transport AS</div>
+                                    <div class="text-muted text-sm">923456789</div>
+                                </td>
+                                <td><span class="badge badge-draft">Utkast</span></td>
+                                <td>120.000 kr</td>
+                                <td class="text-muted">-</td>
+                                <td>20.11.2024</td>
+                                <td><button class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">Fullfør</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER NEW CASE -->
+<div id="user-new-case" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-newcase"></div>
+        <div class="main">
+            <div class="topbar">
+                <div>
+                    <div style="font-size: 1.25rem; font-weight: 600;">Ny sak</div>
+                    <div style="font-size: 0.85rem; color: var(--gray-500);">Opprett en ny sak for vurdering av skattemessig behandling av tap</div>
+                </div>
+                <button class="btn btn-secondary" onclick="nav('user-dashboard')">Avbryt</button>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <h2 class="card-title mb-3">Grunnleggende informasjon</h2>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Selskapsnavn *</label>
+                            <input type="text" class="form-input" placeholder="Eks: Nordmann Eiendom AS">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Organisasjonsnummer *</label>
+                            <input type="text" class="form-input" placeholder="9 siffer">
+                            <div class="form-help">Org.nr uten mellomrom</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Dato for opphør av virksomhet</label>
+                            <input type="date" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Estimert tap (kr)</label>
+                            <input type="number" class="form-input" placeholder="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Beskrivelse (valgfritt)</label>
+                        <textarea class="form-input" placeholder="Eventuelle tilleggsopplysninger..."></textarea>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button class="btn btn-secondary" onclick="nav('user-dashboard')">Avbryt</button>
+                        <button class="btn btn-primary" style="margin-left: auto;">Opprett sak</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER CASE DETAIL -->
+<div id="user-case-detail" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-casedetail"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <button class="btn btn-secondary" onclick="nav('user-cases')">← Tilbake</button>
+                    <div>
+                        <div style="font-size: 1.25rem; font-weight: 600;">Nordmann Eiendom AS</div>
+                        <div style="font-size: 0.85rem; color: var(--gray-500);">Sak #001 • Org: 987654321</div>
+                    </div>
+                </div>
+                <span class="badge badge-analyzing">Under analyse</span>
+            </div>
+            <div class="content">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('overview')">Oversikt</div>
+                    <div class="tab" onclick="switchTab('documents')">Dokumenter</div>
+                    <div class="tab" onclick="switchTab('analysis')">AI-analyse</div>
+                    <div class="tab" onclick="switchTab('tax')">Skattedata</div>
+                </div>
+
+                <div id="tab-overview">
+                    <div class="grid-2">
+                        <div class="card">
+                            <h3 class="card-title mb-3">Klientinformasjon</h3>
+                            <div class="grid-2">
+                                <div>
+                                    <div class="text-muted text-sm mb-1">NAVN</div>
+                                    <div class="font-bold">Ola Nordmann</div>
+                                </div>
+                                <div>
+                                    <div class="text-muted text-sm mb-1">FØDSELSNUMMER</div>
+                                    <div class="font-bold">01018012345</div>
+                                </div>
+                                <div>
+                                    <div class="text-muted text-sm mb-1">E-POST</div>
+                                    <div><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="254a4944654b4a574148444b4b0b4b4a">[email&#160;protected]</a></div>
+                                </div>
+                                <div>
+                                    <div class="text-muted text-sm mb-1">TELEFON</div>
+                                    <div>+47 900 12 345</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3 class="card-title mb-3">Økonomisk oversikt</h3>
+                            <div class="alert-success mb-3" style="padding: 1rem; border-radius: 6px;">
+                                <div class="font-bold">✓ Foreløpig vurdering: vilkårene kan være oppfylt</div>
+                                <div class="text-sm">AI Confidence: 92%</div>
+                            </div>
+                            <div class="grid-2">
+                                <div>
+                                    <div class="text-muted text-sm mb-1">LÅN TIL SELSKAP</div>
+                                    <div class="font-bold">350.000 kr</div>
+                                </div>
+                                <div>
+                                    <div class="text-muted text-sm mb-1">GARANTIER</div>
+                                    <div class="font-bold">100.000 kr</div>
+                                </div>
+                                <div>
+                                    <div class="text-muted text-sm mb-1">TOTALT TAP</div>
+                                    <div class="font-bold text-success" style="font-size: 1.5rem;">450.000 kr</div>
+                                </div>
+                                <div>
+                                    <div class="text-muted text-sm mb-1">PROVISJON (30%)</div>
+                                    <div class="font-bold">135.000 kr</div>
+                                </div>
+                            </div>
+                            <div style="background: var(--primary-light); padding: 1.5rem; border-radius: 6px; margin-top: 1rem; text-align: center;">
+                                <div class="text-muted text-sm">Estimert skattebesparelse</div>
+                                <div style="font-size: 2rem; font-weight: 700; color: var(--primary); margin: 0.5rem 0;">450.000 kr</div>
+                                <div style="margin: 1rem 0; padding: 1rem 0; border-top: 1px solid var(--gray-300); border-bottom: 1px solid var(--gray-300);">
+                                    <div class="text-muted text-sm">Utbetalt til deg</div>
+                                    <div style="font-size: 1.5rem; font-weight: 600; color: var(--success);">315.000 kr</div>
+                                </div>
+                                <button class="btn btn-primary" style="width: 100%;">
+                                    Send til Skatteetaten
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-documents" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Dokumenter (5)</h3>
+                            <button class="btn btn-primary">+ Last opp</button>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                            <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: var(--gray-100); border-radius: 6px;">
+                                <div style="width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.7rem;">PDF</div>
+                                <div style="flex: 1;">
+                                    <div class="font-bold">Avslutningsdokument.pdf</div>
+                                    <div class="text-muted text-sm">1.2 MB • 01.11.2024 • Sluttattest</div>
+                                </div>
+                                <button class="btn btn-secondary">Last ned</button>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: var(--gray-100); border-radius: 6px;">
+                                <div style="width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.7rem;">PDF</div>
+                                <div style="flex: 1;">
+                                    <div class="font-bold">Låneavtale_2021.pdf</div>
+                                    <div class="text-muted text-sm">450 KB • 01.11.2024 • Låneavtale</div>
+                                </div>
+                                <button class="btn btn-secondary">Last ned</button>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: var(--gray-100); border-radius: 6px;">
+                                <div style="width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.7rem;">PDF</div>
+                                <div style="flex: 1;">
+                                    <div class="font-bold">Aksjebevis.pdf</div>
+                                    <div class="text-muted text-sm">280 KB • 01.11.2024 • Aksjebevis</div>
+                                </div>
+                                <button class="btn btn-secondary">Last ned</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-analysis" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">AI-analyse av tapsføring etter skattereglene</h3>
+                            <span class="badge badge-approved">Alle kriterier oppfylt</span>
+                        </div>
+                        <div class="alert-success mb-3">
+                            <div class="font-bold mb-1">✓ Foreløpig vurdering: grunnlag for tapsføring</div>
+                            <div class="text-sm">Overall confidence: 92%</div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                            <div style="padding: 1rem; background: var(--gray-100); border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="flex: 1;">
+                                    <div class="font-bold">1. Virksomhetskravet</div>
+                                    <div class="text-sm text-muted">100% arbeidsinnsats 2021-2024</div>
+                                </div>
+                                <div class="text-success font-bold" style="font-size: 1.5rem;">95%</div>
+                            </div>
+                            <div style="padding: 1rem; background: var(--gray-100); border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="flex: 1;">
+                                    <div class="font-bold">2. Kreditor-debitor-forhold</div>
+                                    <div class="text-sm text-muted">Låneavtaler dokumentert</div>
+                                </div>
+                                <div class="text-success font-bold" style="font-size: 1.5rem;">98%</div>
+                            </div>
+                            <div style="padding: 1rem; background: var(--gray-100); border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="flex: 1;">
+                                    <div class="font-bold">3. Endelig konstatert tap</div>
+                                    <div class="text-sm text-muted">Avslutning registrert 15.09.2024</div>
+                                </div>
+                                <div class="text-success font-bold" style="font-size: 1.5rem;">100%</div>
+                            </div>
+                            <div style="padding: 1rem; background: var(--gray-100); border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="flex: 1;">
+                                    <div class="font-bold">4. Nær tilknytning</div>
+                                    <div class="text-sm text-muted">Eneeier og daglig leder</div>
+                                </div>
+                                <div class="text-success font-bold" style="font-size: 1.5rem;">90%</div>
+                            </div>
+                            <div style="padding: 1rem; background: var(--gray-100); border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="flex: 1;">
+                                    <div class="font-bold">5. Inndrivesforsøk</div>
+                                    <div class="text-sm text-muted">Dokumentert purring og andre inndrivelsestiltak</div>
+                                </div>
+                                <div class="text-success font-bold" style="font-size: 1.5rem;">85%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-tax" style="display: none;">
+                    <div class="card">
+                        <h3 class="card-title mb-3">Skattedata 2023</h3>
+                        <div class="alert-info mb-3">
+                            <div class="font-bold">ℹ️ Data hentet fra Skatteetaten</div>
+                            <div class="text-sm">Sist oppdatert: 26.11.2024 via Maskinporten</div>
+                        </div>
+                        <div class="grid-3">
+                            <div>
+                                <div class="text-muted text-sm mb-1">ALMINNELIG INNTEKT</div>
+                                <div class="font-bold text-lg">1.240.000 kr</div>
+                            </div>
+                            <div>
+                                <div class="text-muted text-sm mb-1">FORMUE</div>
+                                <div class="font-bold text-lg">3.450.000 kr</div>
+                            </div>
+                            <div>
+                                <div class="text-muted text-sm mb-1">BETALT SKATT</div>
+                                <div class="font-bold text-lg">342.000 kr</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER DOCUMENTS -->
+<div id="user-documents" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-docs"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Dokumenter</div>
+                <button class="btn btn-primary">+ Last opp</button>
+            </div>
+            <div class="content">
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-label">Totalt dokumenter</div>
+                        <div class="stat-value">21</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Prosessert</div>
+                        <div class="stat-value">18</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Venter OCR</div>
+                        <div class="stat-value">3</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Total størrelse</div>
+                        <div class="stat-value">12.4 MB</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                        <select class="form-input" style="max-width: 200px;">
+                            <option>Alle dokumenttyper</option>
+                            <option>Sluttattest</option>
+                            <option>Låneavtale</option>
+                            <option>Aksjebevis</option>
+                        </select>
+                        <select class="form-input" style="max-width: 180px;">
+                            <option>Alle saker</option>
+                            <option>Nordmann Eiendom AS</option>
+                            <option>Hansen Bygg AS</option>
+                        </select>
+                    </div>
+
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Dokument</th>
+                                <th>Sak</th>
+                                <th>Type</th>
+                                <th>Størrelse</th>
+                                <th>Dato</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="font-bold">Avslutningsdokument.pdf</td>
+                                <td>Nordmann Eiendom AS</td>
+                                <td><span class="badge badge-active">Sluttattest</span></td>
+                                <td>1.2 MB</td>
+                                <td>01.11.2024</td>
+                                <td>
+                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">Last ned</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="font-bold">Låneavtale_2021.pdf</td>
+                                <td>Nordmann Eiendom AS</td>
+                                <td><span class="badge badge-active">Låneavtale</span></td>
+                                <td>450 KB</td>
+                                <td>01.11.2024</td>
+                                <td>
+                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">Last ned</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="font-bold">Årsregnskap_2023.pdf</td>
+                                <td>Hansen Bygg AS</td>
+                                <td><span class="badge badge-active">Regnskap</span></td>
+                                <td>1.8 MB</td>
+                                <td>05.10.2024</td>
+                                <td>
+                                    <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">Last ned</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER CONSENT -->
+<div id="user-consent" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-consent"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Samtykke via Altinn</div>
+            </div>
+            <div class="content">
+                <div class="alert-info mb-3">
+                    <div class="font-bold mb-2">ℹ️ Om samtykke</div>
+                    <div>
+                        For å kunne hente skattedata fra Skatteetaten trenger vi ditt samtykke via Altinn. 
+                        Dette er en trygg og sikker måte å gi tilgang til dine skattedata.
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title mb-3">Aktivt samtykke</h3>
+                    <div style="background: var(--primary-light); padding: 1.5rem; border-radius: 6px; margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div class="font-bold mb-1">Skattedata via Skatteetaten</div>
+                                <div class="text-sm text-muted">Gyldig til: 30. november 2025</div>
+                            </div>
+                            <span class="badge badge-approved">Aktivt</span>
+                        </div>
+                        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--gray-300);">
+                            <div class="text-sm text-muted mb-1">Omfatter:</div>
+                            <div class="text-sm">
+                                • Summert skattegrunnlag<br>
+                                • Skatteoppgjør<br>
+                                • Avregning<br>
+                                • Historiske data (5 år)
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <button class="btn btn-primary">Fornye samtykke</button>
+                        <button class="btn btn-secondary">Administrer i Altinn</button>
+                        <button class="btn btn-danger" style="margin-left: auto;">Trekk tilbake</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title mb-3">Slik fungerer det</h3>
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <div style="padding: 1rem; background: var(--gray-100); border-radius: 6px;">
+                            <div class="font-bold mb-1">1. Gi samtykke</div>
+                            <div class="text-sm">Du blir sendt til Altinn for autentisering med BankID</div>
+                        </div>
+                        <div style="padding: 1rem; background: var(--gray-100); border-radius: 6px;">
+                            <div class="font-bold mb-1">2. Vi henter data</div>
+                            <div class="text-sm">Salestext Tax bruker Maskinporten for sikker datatilgang</div>
+                        </div>
+                        <div style="padding: 1rem; background: var(--gray-100); border-radius: 6px;">
+                            <div class="font-bold mb-1">3. Du har full kontroll</div>
+                            <div class="text-sm">Samtykket kan trekkes tilbake når som helst via Altinn</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER MESSAGES -->
+<div id="user-messages" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-messages"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Meldinger (2 uleste)</div>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <div class="message-item unread">
+                        <div class="message-header">
+                            <div>
+                                <span class="message-from">Salestext Tax</span>
+                                <span class="badge badge-unread" style="margin-left: 0.5rem;">Ny</span>
+                            </div>
+                            <span class="message-date">I dag 14:32</span>
+                        </div>
+                        <div class="message-subject">Saken din er godkjent!</div>
+                        <div class="message-preview">
+                            Vi har fullført analysen av saken "Nordmann Eiendom AS". Alle kriterier er oppfylt 
+                            og vi har sendt dokumentasjonen til Skatteetaten...
+                        </div>
+                    </div>
+
+                    <div class="message-item unread">
+                        <div class="message-header">
+                            <div>
+                                <span class="message-from">Salestext Tax</span>
+                                <span class="badge badge-unread" style="margin-left: 0.5rem;">Ny</span>
+                            </div>
+                            <span class="message-date">I går 10:15</span>
+                        </div>
+                        <div class="message-subject">Samtykke utløper snart</div>
+                        <div class="message-preview">
+                            Ditt Altinn-samtykke utløper om 14 dager. Vennligst fornye for fortsatt tilgang...
+                        </div>
+                    </div>
+
+                    <div class="message-item">
+                        <div class="message-header">
+                            <span class="message-from">Salestext Tax</span>
+                            <span class="message-date">20.11.2024</span>
+                        </div>
+                        <div class="message-subject">Velkommen til Salestext Tax</div>
+                        <div class="message-preview">
+                            Takk for at du opprettet konto hos oss. Her er noen tips for å komme i gang...
+                        </div>
+                    </div>
+
+                    <div class="message-item">
+                        <div class="message-header">
+                            <span class="message-from">Salestext Tax</span>
+                            <span class="message-date">15.11.2024</span>
+                        </div>
+                        <div class="message-subject">Ny funksjonalitet: Automatisk dokumentgjenkjenning</div>
+                        <div class="message-preview">
+                            Vi har lagt til OCR-scanning som automatisk gjenkjenner dokumenttyper...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER PROFILE -->
+<div id="user-profile" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-profile"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Min profil</div>
+                <button class="btn btn-primary">Lagre endringer</button>
+            </div>
+            <div class="content">
+                <div class="grid-2">
+                    <div class="card">
+                        <h3 class="card-title mb-3">Personopplysninger</h3>
+                        <div class="form-group">
+                            <label class="form-label">Fullt navn</label>
+                            <input type="text" class="form-input" value="Ola Nordmann">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Fødselsnummer</label>
+                            <input type="text" class="form-input" value="01018012345" readonly>
+                            <div class="form-help">Fødselsnummer kan ikke endres</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">E-postadresse</label>
+                            <input type="email" class="form-input" value="ola@nordmann.no">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Telefonnummer</label>
+                            <input type="tel" class="form-input" value="+47 900 12 345">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Adresse</label>
+                            <input type="text" class="form-input" value="Storgata 15, 0123 Oslo">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="card">
+                            <h3 class="card-title mb-3">Kontoinformasjon</h3>
+                            <div class="mb-2">
+                                <div class="text-muted text-sm">BRUKER-ID</div>
+                                <div class="font-bold">USR-2024-001</div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="text-muted text-sm">REGISTRERT</div>
+                                <div class="font-bold">15. oktober 2024</div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="text-muted text-sm">SISTE INNLOGGING</div>
+                                <div class="font-bold">I dag kl. 14:32</div>
+                            </div>
+                            <div>
+                                <div class="text-muted text-sm">STATUS</div>
+                                <span class="badge badge-approved">Aktiv</span>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3 class="card-title mb-3">Sikkerhet</h3>
+                            <div class="mb-2">
+                                <div class="text-muted text-sm">AUTENTISERING</div>
+                                <div class="font-bold">BankID</div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="text-muted text-sm">TO-FAKTOR</div>
+                                <span class="badge badge-approved">Aktivert</span>
+                            </div>
+                            <button class="btn btn-secondary" style="width: 100%;">
+                                Endre sikkerhet
+                            </button>
+                        </div>
+
+                        <div class="card">
+                            <h3 class="card-title mb-3">Farlig sone</h3>
+                            <button class="btn btn-danger" style="width: 100%;">
+                                Slett konto permanent
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER ACTIVITY -->
+<div id="user-activity" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-activity"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Aktivitetslogg</div>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                        <select class="form-input" style="max-width: 180px;">
+                            <option>Alle aktiviteter</option>
+                            <option>Innlogging</option>
+                            <option>Saker</option>
+                            <option>Dokumenter</option>
+                        </select>
+                        <input type="date" class="form-input" style="max-width: 160px;">
+                        <input type="date" class="form-input" style="max-width: 160px;">
+                    </div>
+
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-date">I dag, 14:32</div>
+                            <div class="timeline-title">Logget inn</div>
+                            <div class="text-sm text-muted">Via BankID fra 85.165.xxx.xxx</div>
+                        </div>
+
+                        <div class="timeline-item">
+                            <div class="timeline-date">I dag, 11:15</div>
+                            <div class="timeline-title">Sak oppdatert</div>
+                            <div class="text-sm text-muted">Nordmann Eiendom AS - Status endret til "Under analyse"</div>
+                        </div>
+
+                        <div class="timeline-item">
+                            <div class="timeline-date">I går, 16:45</div>
+                            <div class="timeline-title">Dokumenter lastet opp</div>
+                            <div class="text-sm text-muted">3 dokumenter til sak #001</div>
+                        </div>
+
+                        <div class="timeline-item">
+                            <div class="timeline-date">28.11.2024</div>
+                            <div class="timeline-title">Samtykke fornyet</div>
+                            <div class="text-sm text-muted">Altinn-samtykke gyldig til 30.11.2025</div>
+                        </div>
+
+                        <div class="timeline-item">
+                            <div class="timeline-date">22.11.2024</div>
+                            <div class="timeline-title">Sak godkjent</div>
+                            <div class="text-sm text-muted">Hansen Bygg AS - Sendt til Skatteetaten</div>
+                        </div>
+
+                        <div class="timeline-item">
+                            <div class="timeline-date">15.10.2024</div>
+                            <div class="timeline-title">Konto opprettet</div>
+                            <div class="text-sm text-muted">Velkommen til Salestext Tax</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER SETTINGS -->
+<div id="user-settings" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-settings"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Innstillinger</div>
+                <button class="btn btn-primary">Lagre endringer</button>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <h3 class="card-title mb-3">Varsler</h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--gray-300);">
+                        <div>
+                            <div class="font-bold">E-postvarsler</div>
+                            <div class="text-sm text-muted">Motta varsler om saksstatus på e-post</div>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--gray-300);">
+                        <div>
+                            <div class="font-bold">SMS-varsler</div>
+                            <div class="text-sm text-muted">Motta viktige varsler på SMS</div>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0;">
+                        <div>
+                            <div class="font-bold">Ukentlig sammendrag</div>
+                            <div class="text-sm text-muted">Få ukentlig oppsummering av aktivitet</div>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title mb-3">Personvern</h3>
+                    <div class="alert-info mb-3">
+                        <div class="font-bold mb-1">GDPR-rettigheter</div>
+                        <div class="text-sm">
+                            Du har rett til å få innsyn i, rette eller slette dine personopplysninger.
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                        <button class="btn btn-secondary">Last ned mine data</button>
+                        <button class="btn btn-secondary">Korriger opplysninger</button>
+                        <button class="btn btn-secondary">Personvernerklæring</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title mb-3">Språk og region</h3>
+                    <div class="form-group">
+                        <label class="form-label">Språk</label>
+                        <select class="form-input">
+                            <option>Norsk (bokmål)</option>
+                            <option>Norsk (nynorsk)</option>
+                            <option>English</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tidssone</label>
+                        <select class="form-input">
+                            <option>Europa/Oslo (CET/CEST)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- USER HELP -->
+<div id="user-help" class="view">
+    <div class="app">
+        <div class="sidebar" id="user-sidebar-help"></div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Hjelp & FAQ</div>
+            </div>
+            <div class="content">
+                <div class="card">
+                    <h3 class="card-title mb-3">Ofte stilte spørsmål</h3>
+                    
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            Hva innebærer reglene om tapsføring?
+                            <span class="faq-icon">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Skattereglene åpner i enkelte situasjoner for at tap på lån og garantier til virksomhet du har nær tilknytning til kan behandles som fradragsberettiget mot alminnelig inntekt. Dette er særlig aktuelt for eiere og ledere som har stilt finansiering til egen virksomhet. Den konkrete vurderingen gjøres alltid av skattemyndighetene på grunnlag av fullstendige opplysninger.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            Hvem kan få fradrag etter denne bestemmelsen?
+                            <span class="faq-icon">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            For å kvalifisere må du oppfylle 5 kriterier: virksomhetskravet (>40% arbeidsinnsats), 
+                            kreditor-debitor-forhold, endelig konstatert tap, nær tilknytning til virksomhet, 
+                            og at inndrivesforsøk er gjort. Vår AI analyserer automatisk om du oppfyller disse.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            Hvor mye koster det?
+                            <span class="faq-icon">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Vårt vederlag beregnes som 30 % av eventuell skattebesparelse som følger av endelig fastsatt skatteoppgjør. Dersom saken ikke fører til redusert skatt, faktureres det ikke honorar. Det påløper ikke andre kostnader enn det som fremgår her.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            Hvor lang tid tar prosessen?
+                            <span class="faq-icon">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            AI-analysen gjennomføres normalt innen 48 timer. Etter at du har godkjent resultatet, oversender vi nødvendige opplysninger til Skatteetaten via Altinn. Skatteetaten bruker vanligvis 4–8 uker på behandling, men faktisk behandlingstid kan variere. Du får informasjon underveis.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            Er tjenesten trygg?
+                            <span class="faq-icon">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Ja. Vi bruker BankID for innlogging, Maskinporten for sikker kommunikasjon med 
+                            offentlige systemer, og Altinn for samtykke. All data lagres kryptert og vi er 
+                            GDPR-compliant. Du har full kontroll og kan trekke samtykket når som helst.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            Hvilke dokumenter trenger jeg?
+                            <span class="faq-icon">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Du trenger: dokumentasjon på at virksomheten er avsluttet, låneavtaler, garantidokumenter, 
+                            aksjebevis, årsregnskap for de siste årene, og eventuelt purrebrev/inkassovarsel. 
+                            Vår OCR-teknologi gjenkjenner automatisk dokumenttypene.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title mb-3">Kontakt oss</h3>
+                    <p class="mb-3">Fant du ikke svar på spørsmålet ditt? Ta kontakt med oss.</p>
+                    <div class="grid-2">
+                        <div>
+                            <div class="font-bold mb-1">📧 E-post</div>
+                            <div class="text-muted"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="99eaece9e9f6ebedd9eaf8f5fceaedfce1edb7f7f6">[email&#160;protected]</a></div>
+                        </div>
+                        <div>
+                            <div class="font-bold mb-1">📞 Telefon</div>
+                            <div class="text-muted">+47 123 45 678</div>
+                        </div>
+                        <div>
+                            <div class="font-bold mb-1">⏰ Åpningstider</div>
+                            <div class="text-muted">Man-Fre: 09:00-16:00</div>
+                        </div>
+                        <div>
+                            <div class="font-bold mb-1">💬 Chat</div>
+                            <div><button class="btn btn-primary">Start chat</button></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- INFO PAGES GO HERE -->
+
+<!-- INFO: AI-DREVET ANALYSE -->
+<div id="info-ai" class="view">
+    <div style="background: white;">
+        <div class="hero" style="padding: 3rem 2rem;">
+            <h1 style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem;">🤖 AI-drevet analyse</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9; max-width: 800px; margin: 0 auto;">
+                Avansert kunstig intelligens som analyserer dine dokumenter mot alle juridiske kriterier
+            </p>
+        </div>
+        
+        <div class="content" style="max-width: 900px; margin: 0 auto; padding: 3rem 2rem;">
+            <div class="card">
+                <h2 class="card-title mb-3">Slik fungerer AI-analysen</h2>
+                <p class="mb-3">
+                    Vår løsning er utviklet med utgangspunkt i et stort antall faktiske saker og gjeldende skatteregler. Systemet gjenkjenner relevante dokumenter og sammenholder opplysningene for å vurdere om vilkårene for skattemessig behandling av tap kan være oppfylt.
+                </p>
+                
+                <div class="grid-2" style="margin-top: 2rem;">
+                    <div style="padding: 1.5rem; background: var(--primary-light); border-radius: 8px;">
+                        <div class="font-bold mb-2">1. Dokumentgjenkjenning</div>
+                        <p class="text-sm">
+                            OCR-teknologi scanner og kategoriserer dokumenter automatisk. Låneavtaler, avslutningsdokumenter, 
+                            aksjebevis - alt gjenkjennes og klassifiseres på sekunder.
+                        </p>
+                    </div>
+                    
+                    <div style="padding: 1.5rem; background: var(--primary-light); border-radius: 8px;">
+                        <div class="font-bold mb-2">2. Kriterievurdering</div>
+                        <p class="text-sm">
+                            AI analyserer hvert av de 5 juridiske kriteriene: virksomhetskravet, kreditor-debitor-forhold, 
+                            endelig tap, nær tilknytning, og inndrivesforsøk.
+                        </p>
+                    </div>
+                    
+                    <div style="padding: 1.5rem; background: var(--primary-light); border-radius: 8px;">
+                        <div class="font-bold mb-2">3. Confidence Score</div>
+                        <p class="text-sm">
+                            For hvert kriterium får du en confidence score (0-100%). Dette viser hvor sikker AI er på 
+                            at kravet er oppfylt basert på dokumentasjonen.
+                        </p>
+                    </div>
+                    
+                    <div style="padding: 1.5rem; background: var(--primary-light); border-radius: 8px;">
+                        <div class="font-bold mb-2">4. Forbedringsforslag</div>
+                        <p class="text-sm">
+                            Hvis dokumentasjonen er ufullstendig, foreslår AI konkrete tiltak. "Mangler låneavtale fra 2021" 
+                            eller "Trenger bevis på arbeidsinnsats".
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 3rem;">
+                <button class="btn btn-primary" onclick="nav('login')" style="padding: 1rem 2.5rem; font-size: 1.1rem; margin-right: 1rem;">
+                    Prøv AI-analysen
+                </button>
+                <button class="btn btn-secondary" onclick="nav('landing')" style="padding: 1rem 2.5rem; font-size: 1.1rem;">
+                    ← Tilbake
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INFO: tapsføring etter skattereglene -->
+<div id="info-fradrag" class="view">
+    <div style="background: white;">
+        <div class="hero" style="padding: 3rem 2rem;">
+            <h1 style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem;">💰 skattemessig effekt på hele tapet</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9; max-width: 800px; margin: 0 auto;">
+                Få fradrag for hele tapet - ikke bare 22% som ved vanlig aksjetap
+            </p>
+        </div>
+        
+        <div class="content" style="max-width: 900px; margin: 0 auto; padding: 3rem 2rem;">
+            <div class="card">
+                <h2 class="card-title mb-3">Hvordan påvirker tapsføring skatten?</h2>
+                <p class="mb-3">
+                    Skattereglene skiller mellom ulike typer tap. I mange situasjoner får bare en begrenset del av tapet virkning skattemessig, mens tap på lån og garantier til virksomhet du har nær tilknytning til i andre tilfeller kan gi større effekt mot alminnelig inntekt. Eksemplene nedenfor illustrerer forskjellen.
+                </p>
+                
+                <div class="alert-success">
+                    <div class="font-bold mb-2">Eksempel: Gevinsten for deg</div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1rem;">
+                        <div>
+                            <div class="text-sm text-muted mb-1">Vanlig aksjetap (22%)</div>
+                            <div style="font-size: 1.1rem;">
+                                Tap: 500.000 kr<br>
+                                Fradrag: 110.000 kr<br>
+                                <strong style="color: var(--error);">Du taper: 390.000 kr</strong>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-muted mb-1">Tapsføring etter skattereglene</div>
+                            <div style="font-size: 1.1rem;">
+                                Tap: 500.000 kr<br>
+                                Fradrag: 500.000 kr<br>
+                                <strong style="color: var(--success);">Du sparer: 500.000 kr</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="text-align: center; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--success);">
+                        <strong style="font-size: 1.3rem; color: var(--success);">Forskjell: 390.000 kr mer i besparelse! 🎉</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 3rem;">
+                <button class="btn btn-primary" onclick="nav('login')" style="padding: 1rem 2.5rem; font-size: 1.1rem; margin-right: 1rem;">
+                    Sjekk om du kvalifiserer
+                </button>
+                <button class="btn btn-secondary" onclick="nav('landing')" style="padding: 1rem 2.5rem; font-size: 1.1rem;">
+                    ← Tilbake
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INFO: RASK PROSESS -->
+<div id="info-prosess" class="view">
+    <div style="background: white;">
+        <div class="hero" style="padding: 3rem 2rem;">
+            <h1 style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem;">⚡ Rask prosess</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9; max-width: 800px; margin: 0 auto;">
+                Fra dokumentopplasting til ferdig analyse på 48 timer
+            </p>
+        </div>
+        
+        <div class="content" style="max-width: 900px; margin: 0 auto; padding: 3rem 2rem;">
+            <div class="card">
+                <h2 class="card-title mb-3">Sammenligning: Oss vs. manuell prosess</h2>
+                <div class="grid-2">
+                    <div>
+                        <div class="font-bold mb-2" style="color: var(--success);">Med Salestext Tax</div>
+                        <div style="background: var(--primary-light); padding: 1rem; border-radius: 6px;">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">2 dager</div>
+                            <div class="text-sm">
+                                • Automatisk analyse<br>
+                                • Ingen ventetid<br>
+                                • 24/7 tilgjengelig<br>
+                                • Instant feedback
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="font-bold mb-2" style="color: var(--error);">Tradisjonell rådgiver</div>
+                        <div style="background: var(--gray-100); padding: 1rem; border-radius: 6px;">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--gray-700); margin-bottom: 0.5rem;">2-4 uker</div>
+                            <div class="text-sm text-muted">
+                                • Avhengig av timer<br>
+                                • Booking nødvendig<br>
+                                • Begrenset tilgjengelighet<br>
+                                • Manuelle prosesser
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 3rem;">
+                <button class="btn btn-primary" onclick="nav('login')" style="padding: 1rem 2.5rem; font-size: 1.1rem; margin-right: 1rem;">
+                    Start prosessen nå
+                </button>
+                <button class="btn btn-secondary" onclick="nav('landing')" style="padding: 1rem 2.5rem; font-size: 1.1rem;">
+                    ← Tilbake
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INFO: SIKKERHET -->
+<div id="info-sikkerhet" class="view">
+    <div style="background: white;">
+        <div class="hero" style="padding: 3rem 2rem;">
+            <h1 style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem;">🔒 Trygt og sikkert</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9; max-width: 800px; margin: 0 auto;">
+                Bank-nivå sikkerhet for dine sensitive skattedata
+            </p>
+        </div>
+        
+        <div class="content" style="max-width: 900px; margin: 0 auto; padding: 3rem 2rem;">
+            <div class="card">
+                <h2 class="card-title mb-3">Våre sikkerhetslag</h2>
+                
+                <div style="display: grid; gap: 1.5rem;">
+                    <div style="border: 2px solid var(--primary); border-radius: 8px; padding: 1.5rem;">
+                        <div style="display: flex; gap: 1rem; align-items: start;">
+                            <div style="font-size: 2.5rem;">🛡️</div>
+                            <div style="flex: 1;">
+                                <h3 class="font-bold mb-2">BankID-autentisering</h3>
+                                <p class="text-sm text-muted mb-2">
+                                    Vi bruker BankID for innlogging - samme sikkerhetsnivå som din nettbank. 
+                                    To-faktor autentisering er obligatorisk.
+                                </p>
+                                <div class="text-sm">
+                                    <strong>Betyr:</strong> Ingen kan logge inn uten din fysiske BankID og PIN-kode
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="border: 2px solid var(--primary); border-radius: 8px; padding: 1.5rem;">
+                        <div style="display: flex; gap: 1rem; align-items: start;">
+                            <div style="font-size: 2.5rem;">🔐</div>
+                            <div style="flex: 1;">
+                                <h3 class="font-bold mb-2">Maskinporten-integrasjon</h3>
+                                <p class="text-sm text-muted mb-2">
+                                    Offisiell integrasjon med Digitaliseringsdirektoratet (Digdir) for sikker maskin-til-maskin 
+                                    kommunikasjon med offentlige systemer.
+                                </p>
+                                <div class="text-sm">
+                                    <strong>Betyr:</strong> Din data går via godkjente, krypterte kanaler til Skatteetaten
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 3rem;">
+                <button class="btn btn-primary" onclick="nav('login')" style="padding: 1rem 2.5rem; font-size: 1.1rem; margin-right: 1rem;">
+                    Trygg innlogging
+                </button>
+                <button class="btn btn-secondary" onclick="nav('landing')" style="padding: 1rem 2.5rem; font-size: 1.1rem;">
+                    ← Tilbake
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INFO: TRANSPARENS -->
+<div id="info-transparens" class="view">
+    <div style="background: white;">
+        <div class="hero" style="padding: 3rem 2rem;">
+            <h1 style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem;">📊 Full transparens</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9; max-width: 800px; margin: 0 auto;">
+                Se nøyaktig hvordan AI vurderer saken din
+            </p>
+        </div>
+        
+        <div class="content" style="max-width: 900px; margin: 0 auto; padding: 3rem 2rem;">
+            <div class="card">
+                <h2 class="card-title mb-3">Ingen "black box"</h2>
+                <p class="mb-3">
+                    Mange AI-løsninger er "black boxes" - du ser ikke hvordan de kommer frem til konklusjoner. 
+                    Hos oss får du FULL innsikt i hvordan AI tenker, trinn for trinn.
+                </p>
+                
+                <div class="alert-info">
+                    <div class="font-bold mb-2">Eksempel: Slik ser du analysen</div>
+                    <div style="background: white; padding: 1rem; border-radius: 6px; margin-top: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--gray-100); border-radius: 4px;">
+                            <div>
+                                <div class="font-bold">Virksomhetskravet</div>
+                                <div class="text-sm text-muted">Analyserer arbeidsinnsats...</div>
+                            </div>
+                            <div class="font-bold text-success" style="font-size: 1.3rem;">95%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 3rem;">
+                <button class="btn btn-primary" onclick="nav('login')" style="padding: 1rem 2.5rem; font-size: 1.1rem; margin-right: 1rem;">
+                    Se AI-analyse
+                </button>
+                <button class="btn btn-secondary" onclick="nav('landing')" style="padding: 1rem 2.5rem; font-size: 1.1rem;">
+                    ← Tilbake
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INFO: PRIS -->
+<div id="info-pris" class="view">
+    <div style="background: white;">
+        <div class="hero" style="padding: 3rem 2rem;">
+            <h1 style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem;">💵 Suksesshonorar</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9; max-width: 800px; margin: 0 auto;">
+                Kun 30% av skattebesparelsen - ingen risiko for deg
+            </p>
+        </div>
+        
+        <div class="content" style="max-width: 900px; margin: 0 auto; padding: 3rem 2rem;">
+            <div class="card">
+                <h2 class="card-title mb-3">Slik fungerer prissettingen</h2>
+                
+                <div style="background: var(--primary-light); padding: 2rem; border-radius: 8px; text-align: center; margin-bottom: 2rem;">
+                    <div style="font-size: 3rem; font-weight: 700; color: var(--primary); margin-bottom: 1rem;">30%</div>
+                    <div class="font-bold text-lg mb-2">av skattebesparelsen</div>
+                    <div class="text-muted">Du betaler bare hvis vi lykkes</div>
+                </div>
+                
+                <div class="alert-success">
+                    <div class="font-bold mb-2">Eksempel: Din kostnad</div>
+                    <div style="display: grid; gap: 1rem; margin-top: 1rem;">
+                        <div style="display: flex; justify-content: space-between; padding: 0.75rem; background: white; border-radius: 4px;">
+                            <span>Totalt tap på lån/garantier:</span>
+                            <strong>500.000 kr</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding: 1rem; background: var(--success); color: white; border-radius: 4px; font-size: 1.1rem;">
+                            <span class="font-bold">DU FÅR:</span>
+                            <strong style="font-size: 1.5rem;">350.000 kr</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 3rem;">
+                <button class="btn btn-primary" onclick="nav('login')" style="padding: 1rem 2.5rem; font-size: 1.1rem; margin-right: 1rem;">
+                    Start uten risiko
+                </button>
+                <button class="btn btn-secondary" onclick="nav('landing')" style="padding: 1rem 2.5rem; font-size: 1.1rem;">
+                    ← Tilbake
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ADMIN DASHBOARD (placeholder) -->
+<div id="admin-dashboard" class="view">
+    <div class="app">
+        <div class="sidebar">
+            <div class="logo" onclick="nav('landing')">
+                § Salestext Tax
+                <div style="text-align: center; margin-top: 0.5rem;">
+                    <span class="badge" style="background: var(--primary-dark); color: white; font-size: 0.7rem;">ADMIN</span>
+                </div>
+            </div>
+            <div class="nav">
+                <div class="nav-section">
+                    <div class="nav-title">Admin</div>
+                    <div class="nav-item active">📊 Dashboard</div>
+                    <div class="nav-item">📁 Alle saker</div>
+                    <div class="nav-item">👥 Brukere</div>
+                </div>
+            </div>
+            <div class="user-footer">
+                <div style="text-align: center; padding: 1rem;">
+                    <div class="font-bold">Admin Portal</div>
+                    <div class="text-sm text-muted">Under utvikling</div>
+                </div>
+                <button class="btn btn-secondary" onclick="nav('login')" style="width: 100%;">Logg ut</button>
+            </div>
+        </div>
+        <div class="main">
+            <div class="topbar">
+                <div style="font-size: 1.25rem; font-weight: 600;">Admin Dashboard</div>
+            </div>
+            <div class="content">
+                <div class="alert-info">
+                    <div class="font-bold mb-2">🚧 Admin-portalen er under utvikling</div>
+                    <div>
+                        Admin-funksjoner som statistikk, brukerhåndtering, provisjonsberegning, 
+                        systemlogger og mer kommer snart.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+function nav(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    const view = document.getElementById(viewId);
+    if (view) {
+        view.classList.add('active');
+        updateSidebar(viewId);
+    }
+    window.scrollTo(0, 0);
+}
+
+function updateSidebar(viewId) {
+    const isUser = viewId.startsWith('user-');
+    if (!isUser) return;
+    
+    const sidebarIds = ['user-sidebar', 'user-sidebar-cases', 'user-sidebar-newcase', 'user-sidebar-casedetail', 
+                       'user-sidebar-docs', 'user-sidebar-consent', 'user-sidebar-messages', 
+                       'user-sidebar-profile', 'user-sidebar-activity', 'user-sidebar-settings', 'user-sidebar-help'];
+    
+    sidebarIds.forEach(id => {
+        const sidebar = document.getElementById(id);
+        if (sidebar) {
+            sidebar.innerHTML = userSidebar(viewId);
+        }
+    });
+}
+
+function userSidebar(active) {
+    return `
+        <div class="logo" onclick="nav('landing')">
+            § Salestext Tax
+            <div style="font-size: 0.75rem; font-weight: 400; margin-top: 0.25rem; color: var(--gray-500);">FLI Org.nr: [ORG.NR]</div>
+        </div>
+        <div class="nav">
+            <div class="nav-section">
+                <div class="nav-title">Hovedmeny</div>
+                <div class="nav-item ${active === 'user-dashboard' ? 'active' : ''}" onclick="nav('user-dashboard')">📊 Oversikt</div>
+                <div class="nav-item ${active.includes('user-case') ? 'active' : ''}" onclick="nav('user-cases')">📁 Mine saker</div>
+                <div class="nav-item ${active === 'user-documents' ? 'active' : ''}" onclick="nav('user-documents')">📄 Dokumenter</div>
+                <div class="nav-item ${active === 'user-consent' ? 'active' : ''}" onclick="nav('user-consent')">🔐 Samtykke</div>
+                <div class="nav-item ${active === 'user-messages' ? 'active' : ''}" onclick="nav('user-messages')">
+                    <span>✉️ Meldinger</span>
+                    <span class="badge badge-unread" style="margin-left: auto; font-size: 0.7rem;">2</span>
+                </div>
+            </div>
+            <div class="nav-section">
+                <div class="nav-title">Bruker</div>
+                <div class="nav-item ${active === 'user-profile' ? 'active' : ''}" onclick="nav('user-profile')">👤 Min profil</div>
+                <div class="nav-item ${active === 'user-activity' ? 'active' : ''}" onclick="nav('user-activity')">📋 Aktivitet</div>
+                <div class="nav-item ${active === 'user-settings' ? 'active' : ''}" onclick="nav('user-settings')">⚙️ Innstillinger</div>
+                <div class="nav-item ${active === 'user-help' ? 'active' : ''}" onclick="nav('user-help')">❓ Hjelp</div>
+            </div>
+        </div>
+        <div class="user-footer">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600;">ON</div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 500; font-size: 0.85rem;">Ola Nordmann</div>
+                    <div style="font-size: 0.75rem; color: var(--gray-500);">Bruker</div>
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="nav('login')" style="width: 100%; font-size: 0.85rem;">Logg ut</button>
+        </div>
+    `;
+}
+
+function switchTab(tabName) {
+    document.querySelectorAll('[id^="tab-"]').forEach(tab => tab.style.display = 'none');
+    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+    document.getElementById('tab-' + tabName).style.display = 'block';
+    event.target.classList.add('active');
+}
+
+function toggleFaq(element) {
+    element.parentElement.classList.toggle('active');
+}
+
+// Initial load (set landing page as active)
+nav('landing');
+</script>
+</body>
+</html>
